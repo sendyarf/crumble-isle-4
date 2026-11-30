@@ -1,0 +1,6 @@
+[
+  { "name": "01-cover.png", "query": "?shot=cover&seed=1337" },
+  { "name": "02-relay.png", "query": "?shot=relay&seed=1337" },
+  { "name": "03-sentinel.png", "query": "?shot=sentinel&seed=1337" },
+  { "name": "04-title.png", "query": "?shot=title&seed=1337" }
+]

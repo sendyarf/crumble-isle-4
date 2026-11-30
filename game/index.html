@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DRIFTSTATION — the isles won't hold still</title>
+<style>
+  :root {
+    --cyan: #00f0ff;
+    --amber: #ffb000;
+    --ink: #05070e;
+    --panel: rgba(7, 12, 24, 0.82);
+    --panel-edge: rgba(0, 240, 255, 0.35);
+  }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: #cfe9f5;
+    font-family: "Consolas", "DejaVu Sans Mono", monospace; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  #hud { position: fixed; inset: 0; pointer-events: none; user-select: none; font-size: 12px; letter-spacing: 0.06em; }
+  .panel { background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 2px;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.10), inset 0 0 18px rgba(0, 240, 255, 0.05); }
+  .lbl { color: rgba(140, 190, 215, 0.75); font-size: 9px; letter-spacing: 0.18em; }
+  .cy { color: var(--cyan); }
+  .am { color: var(--amber); }
+
+  /* relay row */
+  #relays { position: absolute; left: 14px; top: 12px; padding: 7px 9px 6px; }
+  #relayIcons { display: flex; gap: 7px; margin-top: 5px; }
+  .relay { width: 30px; text-align: center; font-size: 8px; color: rgba(120, 165, 190, 0.7); }
+  .relay .pip { width: 30px; height: 16px; border: 1px solid rgba(90, 140, 170, 0.45); margin-bottom: 3px;
+    background: repeating-linear-gradient(90deg, #131a28 0 4px, #0c1220 4px 8px); }
+  .relay.linked .pip { background: rgba(255, 176, 0, 0.28); border-color: var(--amber); box-shadow: 0 0 8px rgba(255,176,0,.5); }
+  .relay.online .pip { background: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,240,255,.85); }
+  .relay .nm { opacity: 0.8; }
+
+  /* clock + surge */
+  #clockBox { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 5px 16px 6px; text-align: center; }
+  #clock { font-size: 21px; letter-spacing: 0.12em; color: #dffbff; }
+  #clock.low { color: var(--amber); }
+  #surgeWarn { position: absolute; left: 50%; top: 72px; transform: translateX(-50%); padding: 4px 14px;
+    color: var(--amber); border: 1px solid var(--amber); background: rgba(40, 22, 0, 0.7); display: none;
+    animation: pulse 1s infinite; font-size: 12px; letter-spacing: 0.18em; }
+  @keyframes pulse { 50% { opacity: 0.45; } }
+
+  /* score */
+  #scoreBox { position: absolute; right: 14px; top: 12px; padding: 7px 10px; text-align: right; min-width: 132px; }
+  #score { font-size: 19px; color: var(--cyan); letter-spacing: 0.08em; }
+  #comboWrap { height: 4px; background: #10202c; margin-top: 5px; border: 1px solid rgba(0,240,255,.25); }
+  #comboFill { height: 100%; width: 0%; background: var(--amber); transition: width 0.1s linear; }
+  #comboTxt { font-size: 9px; color: var(--amber); margin-top: 3px; }
+  #bestTxt { font-size: 9px; color: rgba(140, 190, 215, 0.7); margin-top: 3px; }
+
+  /* signal meter */
+  #signal { position: absolute; left: 14px; top: 108px; padding: 6px 9px; display: none; }
+  #bars { display: flex; gap: 3px; align-items: flex-end; height: 22px; margin-top: 4px; }
+  #bars i { display: block; width: 6px; background: #16232f; border: 1px solid rgba(0,240,255,.2); }
+  #bars i.on { background: var(--cyan); box-shadow: 0 0 6px rgba(0,240,255,.7); }
+  #signalTxt { font-size: 9px; color: rgba(160, 210, 230, 0.8); margin-top: 4px; }
+
+  /* prompt */
+  #prompt { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); padding: 5px 12px; display: none; }
+
+  /* next unlock */
+  #nextUnlock { position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%); font-size: 10px;
+    color: rgba(150, 200, 225, 0.9); letter-spacing: 0.14em; text-shadow: 0 0 8px #000; }
+
+  /* hotbar */
+  #hotbar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; }
+  .slot { width: 62px; height: 62px; position: relative; padding: 5px; box-sizing: border-box;
+    border: 1px solid rgba(80, 130, 160, 0.5); background: rgba(6, 11, 20, 0.8); }
+  .slot.sel { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,240,255,.55), inset 0 0 20px rgba(0,240,255,.14); }
+  .slot canvas { width: 32px; height: 32px; image-rendering: pixelated; display: block; margin: 0 auto; }
+  .slot .ct { position: absolute; right: 4px; bottom: 2px; font-size: 11px; color: #e8fbff; }
+  .slot .nm { position: absolute; left: 4px; top: 2px; font-size: 7px; color: rgba(140,190,215,.75); letter-spacing: 0; }
+  .slot .num { position: absolute; left: 4px; bottom: 2px; font-size: 8px; color: rgba(120,165,190,.6); }
+
+  /* crosshair */
+  #cross { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; }
+  #cross::before, #cross::after { content: ""; position: absolute; background: rgba(220, 250, 255, 0.85); }
+  #cross::before { left: 8px; top: 0; width: 2px; height: 18px; }
+  #cross::after { left: 0; top: 8px; width: 18px; height: 2px; }
+  #cross.hot::before, #cross.hot::after { background: var(--amber); }
+
+  /* toasts */
+  #toasts { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); width: 460px; text-align: center; }
+  .toast { margin: 0 auto 6px; padding: 6px 14px; display: inline-block; text-align: center;
+    background: rgba(6, 14, 24, 0.86); border: 1px solid var(--panel-edge); color: #dffbff;
+    box-shadow: 0 0 16px rgba(0, 240, 255, 0.2); animation: toastIn 0.18s ease-out; }
+  .toast .sub { display: block; color: var(--amber); font-size: 10px; margin-top: 3px; letter-spacing: 0.08em; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(-6px); } }
+
+  /* center banner (unlock) */
+  #banner { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); text-align: center;
+    display: none; animation: bannerIn 0.3s ease-out; }
+  #banner .big { font-size: 34px; letter-spacing: 0.22em; color: var(--cyan); text-shadow: 0 0 24px rgba(0,240,255,.8); }
+  #banner .small { font-size: 12px; letter-spacing: 0.16em; color: var(--amber); margin-top: 6px; }
+  @keyframes bannerIn { from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); } }
+
+  #driftTag { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); margin-top: 44px;
+    font-size: 9px; letter-spacing: 0.2em; color: rgba(150, 110, 40, 0.9); }
+
+  /* overlays */
+  .screen { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    pointer-events: auto; background: rgba(3, 6, 14, 0.35); }
+  .screen.show { display: flex; }
+  .card { background: rgba(5, 9, 18, 0.9); border: 1px solid var(--panel-edge); padding: 26px 34px; max-width: 640px;
+    box-shadow: 0 0 60px rgba(0, 150, 200, 0.18), inset 0 0 60px rgba(0, 100, 140, 0.06); }
+  .title { font-size: 54px; letter-spacing: 0.24em; color: #eafcff; text-shadow: 0 0 30px rgba(0,240,255,.55);
+    margin: 0; line-height: 1; }
+  .tagline { color: var(--amber); letter-spacing: 0.42em; font-size: 12px; margin: 10px 0 20px; }
+  .story { color: #9fc8da; font-size: 13px; line-height: 1.7; letter-spacing: 0.06em; margin: 0 0 18px; }
+  .goal { color: var(--cyan); font-size: 13px; letter-spacing: 0.1em; margin: 14px 0 18px; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 11px;
+    color: #9fc8da; margin-bottom: 20px; }
+  .keys b { color: #dffbff; font-weight: normal; }
+  .btn { pointer-events: auto; cursor: pointer; background: transparent; color: var(--cyan);
+    border: 1px solid var(--cyan); padding: 9px 20px; font: inherit; letter-spacing: 0.22em; font-size: 12px;
+    box-shadow: 0 0 14px rgba(0,240,255,.25) inset; }
+  .btn:hover { background: rgba(0, 240, 255, 0.12); }
+  .btn.dim { color: #9fc8da; border-color: rgba(140, 190, 215, 0.45); box-shadow: none; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .blink { animation: pulse 1.2s infinite; }
+  .breakdown { font-size: 12px; line-height: 1.9; color: #b8dcea; margin: 14px 0 18px; }
+  .breakdown span { color: #eafcff; float: right; margin-left: 30px; }
+  #muteBtn { position: fixed; right: 14px; bottom: 14px; pointer-events: auto; cursor: pointer;
+    background: rgba(6, 11, 20, 0.8); border: 1px solid rgba(80, 130, 160, 0.5); color: #9fc8da;
+    font: inherit; font-size: 10px; padding: 5px 9px; letter-spacing: 0.12em; z-index: 5; }
+  #muteBtn:hover { color: var(--cyan); border-color: var(--cyan); }
+  #flash { position: fixed; inset: 0; pointer-events: none; background: #ff3040; opacity: 0; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="DRIFTSTATION: a voxel sandbox of drifting hull fragments in orbit"></canvas>
+
+<div id="hud">
+  <div id="relays" class="panel">
+    <div class="lbl">COMM NETWORK</div>
+    <div id="relayIcons"></div>
+  </div>
+
+  <div id="clockBox" class="panel">
+    <div class="lbl">DRIFT CLOCK</div>
+    <div id="clock">8:00</div>
+  </div>
+  <div id="surgeWarn">DRIFT SURGE INCOMING</div>
+
+  <div id="scoreBox" class="panel">
+    <div class="lbl">SCORE</div>
+    <div id="score">0</div>
+    <div id="comboWrap"><div id="comboFill"></div></div>
+    <div id="comboTxt">COMBO x1</div>
+    <div id="bestTxt">BEST —</div>
+  </div>
+
+  <div id="signal" class="panel">
+    <div class="lbl">VAULT SIGNAL</div>
+    <div id="bars"><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="signalTxt">—</div>
+  </div>
+
+  <div id="prompt" class="panel"></div>
+  <div id="nextUnlock">NEXT: DASH — 2 more relays</div>
+  <div id="cross"></div>
+  <div id="toasts"></div>
+  <div id="banner"><div class="big"></div><div class="small"></div></div>
+  <div id="hotbar"></div>
+</div>
+
+<div id="titleScreen" class="screen show">
+  <div class="card">
+    <h1 class="title">DRIFTSTATION</h1>
+    <div class="tagline">THE ISLES WON'T HOLD STILL</div>
+    <p class="story">The MERIDIAN broke apart. Her fragments drift.<br>You are the repair drone. Reconnect her.</p>
+    <div class="goal">Reconnect the five fragments before they drift away</div>
+    <div class="keys">
+      <b>WASD / mouse</b><span>move, look (click to lock the pointer)</span>
+      <b>Left click</b><span>mine — hold to keep cutting</span>
+      <b>Right click</b><span>place the block in the ghost outline</span>
+      <b>1–5 / wheel</b><span>pick a block from the hotbar</span>
+      <b>Space</b><span>jump &nbsp; <b>Shift</b> sprint &nbsp; <b>C</b> edge-catch</span>
+      <b>F</b><span>dash (unlocks at 2 relays) &nbsp; <b>E</b> insert core at a relay</span>
+      <b>Esc</b><span>pause</span>
+    </div>
+    <div class="row">
+      <button class="btn" id="playBtn">CLICK TO PLAY</button>
+      <span class="blink" style="font-size:10px;color:#7fb0c8;letter-spacing:.14em">SIGNAL LINK READY</span>
+    </div>
+  </div>
+</div>
+
+<div id="pauseScreen" class="screen">
+  <div class="card">
+    <h1 class="title" style="font-size:38px">PAUSED</h1>
+    <div class="tagline" style="letter-spacing:.2em">DRIFT SUSPENDED</div>
+    <div class="keys">
+      <b>WASD</b><span>move &nbsp; <b>Space</b> jump &nbsp; <b>Shift</b> sprint</span>
+      <b>Left / right</b><span>mine / place &nbsp; <b>C</b> edge-catch</span>
+      <b>F</b><span>dash &nbsp; <b>E</b> insert core &nbsp; <b>Esc</b> resume</span>
+      <b>Goal</b><span>bridge to all four fragments, insert a core at each relay</span>
+      <b>Mooring</b><span>place a Mooring Pylon on an isle to stop its drift</span>
+    </div>
+    <div class="row">
+      <button class="btn" id="resumeBtn">RESUME</button>
+      <button class="btn dim" id="restartPauseBtn">RESTART</button>
+      <button class="btn dim" id="titleBtn">TITLE</button>
+    </div>
+  </div>
+</div>
+
+<div id="winScreen" class="screen">
+  <div class="card">
+    <h1 class="title" style="font-size:32px">NETWORK RESTORED</h1>
+    <div class="tagline" style="letter-spacing:.14em">the MERIDIAN holds formation again</div>
+    <div class="breakdown" id="winBreak"></div>
+    <div class="row"><button class="btn" id="winRestart">RESTART</button>
+      <button class="btn dim" id="winTitle">TITLE</button></div>
+  </div>
+</div>
+
+<div id="loseScreen" class="screen">
+  <div class="card">
+    <h1 class="title" style="font-size:32px;color:#ffb000">SIGNAL LOST</h1>
+    <div class="tagline" style="letter-spacing:.14em">the fragments drift beyond reach</div>
+    <div class="breakdown" id="loseBreak"></div>
+    <div class="row"><button class="btn" id="loseRestart">RESTART</button>
+      <button class="btn dim" id="loseTitle">TITLE</button></div>
+  </div>
+</div>
+
+<button id="muteBtn">SOUND ON</button>
+<div id="flash"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
