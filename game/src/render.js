@@ -573,13 +573,6 @@ export function createRenderer(canvas) {
     return out;
   }
 
-  function scaleModel(m, sx, sy, sz) {
-    const out = new Float32Array(m);
-    out[0] *= sx; out[1] *= sx; out[2] *= sx;
-    out[4] *= sy; out[5] *= sy; out[6] *= sy;
-    out[8] *= sz; out[9] *= sz; out[10] *= sz;
-    return out;
-  }
 
   function setFlatCamera(camera) {
     gl.useProgram(flatProg.p);
@@ -887,6 +880,16 @@ export function createRenderer(canvas) {
   }
 
   /** The repair drone's segmented arm with its gripper, holding the selected block. */
+  /** Scale a model matrix by (sx,sy,sz) about the pivot, keeping the pivot in place.
+   *  No-op for the standard callers below. */
+  function scaleModel(m, sx, sy, sz) {
+    const out = new Float32Array(m);
+    out[0] *= sx; out[1] *= sx; out[2] *= sx;
+    out[4] *= sy; out[5] *= sy; out[6] *= sy;
+    out[8] *= sz; out[9] *= sz; out[10] *= sz;
+    return out;
+  }
+
   function drawViewmodel(state) {
     const vm = state.viewmodel;
     if (!vm || !vm.item) return;
@@ -910,13 +913,14 @@ export function createRenderer(canvas) {
       { off: [0.10, 0.02, -0.06], size: [0.045, 0.09, 0.16], tint: [0.55, 0.62, 0.72, 1] },
       { off: [0.12, 0.10, -0.09], size: [0.035, 0.035, 0.035], tint: [0.0, 0.95, 1.0, 1] },
     ];
+    // Mirror the arm across the viewmodel group's anchor (base) so the hand reads as a right hand.
     gl.bindVertexArray(propVao);
     for (const part of parts) {
-      gl.uniformMatrix4fv(flatProg.u.uModel, false, scaleModel(modelAt(base[0] + part.off[0], base[1] + part.off[1], base[2] + part.off[2], -0.45), part.size[0], part.size[1], part.size[2]));
+      gl.uniformMatrix4fv(flatProg.u.uModel, false, modelAt(base[0] - part.off[0], base[1] + part.off[1], base[2] + part.off[2], -0.45));
       gl.uniform4f(flatProg.u.uTint, part.tint[0], part.tint[1], part.tint[2], 1);
       gl.drawArrays(gl.TRIANGLES, 0, 36);
     }
-    // The held block, textured, in the gripper.
+    // The held block, textured, in the mirrored gripper.
     const item = ITEMS[vm.item];
     if (item) {
       const def = BLOCKS[item.block];
@@ -932,8 +936,7 @@ export function createRenderer(canvas) {
       gl.uniform3fv(worldProg.u.uCam, [0, 0, 0]);
       gl.uniform3fv(worldProg.u.uFogColor, [0.05, 0.07, 0.12]);
       gl.uniform1f(worldProg.u.uFog, 0);
-      gl.uniform1f(worldProg.u.uTime, state.time);
-      const m = scaleModel(modelAt(base[0] + 0.11, base[1] + 0.235, base[2] - 0.10, 0.6 + Math.sin(swing * Math.PI) * 0.8), 0.125, 0.125, 0.125);
+      const m = modelAt(base[0] - 0.11, base[1] + 0.235, base[2] - 0.10, 0.6 + Math.sin(swing * Math.PI) * 0.8);
       gl.uniformMatrix4fv(worldProg.u.uModel, false, m);
       gl.bindVertexArray(heldMesh.vao);
       // The held cube stores face class 0/1/2 (top/side/bottom); the uniform maps it to the item's layers.
