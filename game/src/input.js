@@ -119,6 +119,11 @@ export function createInput(canvas) {
     /** Read and clear this frame's mouse look, wheel and one-shot presses. */
     consume() {
       const out = {
+        forward: (held(KEYS.forward) ? 1 : 0) - (held(KEYS.back) ? 1 : 0),
+        strafe: (held(KEYS.right) ? 1 : 0) - (held(KEYS.left) ? 1 : 0),
+        sprint: held(KEYS.sprint),
+        jump: held(KEYS.jump),
+        edgeCatch: held(KEYS.edgeCatch),
         dx: state.dx,
         dy: state.dy,
         wheel: state.wheel,
