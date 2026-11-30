@@ -102,6 +102,8 @@
   .screen { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
     pointer-events: auto; background: rgba(3, 6, 14, 0.35); }
   .screen.show { display: flex; }
+  .screen.poster { background: transparent; align-items: stretch; justify-content: stretch; pointer-events: none; }
+  .screen.poster.show { pointer-events: auto; }
   .card { background: rgba(5, 9, 18, 0.9); border: 1px solid var(--panel-edge); padding: 26px 34px; max-width: 640px;
     box-shadow: 0 0 60px rgba(0, 150, 200, 0.18), inset 0 0 60px rgba(0, 100, 140, 0.06); }
   .title { font-size: 54px; letter-spacing: 0.24em; color: #eafcff; text-shadow: 0 0 30px rgba(0,240,255,.55);
@@ -126,6 +128,43 @@
     font: inherit; font-size: 10px; padding: 5px 9px; letter-spacing: 0.12em; z-index: 5; }
   #muteBtn:hover { color: var(--cyan); border-color: var(--cyan); }
   #flash { position: fixed; inset: 0; pointer-events: none; background: #ff3040; opacity: 0; }
+
+  /* title poster */
+  #titlePoster { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between;
+    pointer-events: none; z-index: 6; }
+  #titlePoster > * { pointer-events: auto; }
+  .poster-top { padding: 48px 56px 32px; }
+  .poster-title { font-size: 84px; letter-spacing: 0.18em; color: #00f0ff; line-height: 1; margin: 0;
+    text-shadow: 0 0 40px rgba(0, 240, 255, 0.85), 0 0 120px rgba(0, 240, 255, 0.35);
+    font-family: "Impact", "DejaVu Sans Condensed", "Arial Narrow", sans-serif; }
+  .poster-tagline { color: var(--amber); letter-spacing: 0.38em; font-size: 15px; margin: 18px 0 0;
+    text-shadow: 0 0 12px rgba(255, 176, 0, 0.5); }
+  .poster-story { color: #9fc8da; font-size: 15px; line-height: 1.8; letter-spacing: 0.04em; margin: 26px 0 0;
+    max-width: 680px; }
+  .poster-goal { color: var(--cyan); font-size: 15px; letter-spacing: 0.12em; margin: 24px 0 0;
+    text-shadow: 0 0 10px rgba(0, 240, 255, 0.4); }
+  .poster-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; margin: 32px 0 0;
+    max-width: 720px; }
+  .keychip { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: #9fc8da;
+    letter-spacing: 0.04em; }
+  .keychip .kbd { display: inline-block; min-width: 38px; height: 28px; padding: 0 8px; box-sizing: border-box;
+    background: rgba(8, 14, 26, 0.92); border: 1px solid rgba(0, 240, 255, 0.55); border-radius: 3px;
+    color: #dffbff; font-family: inherit; font-size: 12px; letter-spacing: 0.06em;
+    box-shadow: 0 0 8px rgba(0, 240, 255, 0.2) inset, 0 1px 0 rgba(0, 240, 255, 0.15); text-align: center;
+    line-height: 26px; }
+  .keychip span { color: #7fb0c8; }
+  .poster-bottom { padding: 32px 56px 40px; display: flex; flex-direction: column; gap: 22px; }
+  .poster-btn-row { display: flex; align-items: center; gap: 24px; }
+  .poster-btn { pointer-events: auto; cursor: pointer; background: #00f0ff; color: #05070e; border: none;
+    padding: 16px 40px; font: inherit; letter-spacing: 0.18em; font-size: 16px; font-weight: bold;
+    border-radius: 3px; box-shadow: 0 0 30px rgba(0, 240, 255, 0.6), 0 0 60px rgba(0, 240, 255, 0.2);
+    transition: transform 0.15s, box-shadow 0.15s; }
+  .poster-btn:hover { transform: scale(1.04); box-shadow: 0 0 40px rgba(0, 240, 255, 0.8), 0 0 80px rgba(0, 240, 255, 0.3); }
+  .poster-btn:active { transform: scale(0.97); }
+  .poster-status { font-size: 11px; color: #7fb0c8; letter-spacing: 0.18em; text-align: right; }
+  .poster-status .live { color: var(--cyan); }
+  .poster-foot { margin-top: auto; padding-top: 8px; font-size: 10px; color: rgba(140, 180, 200, 0.6);
+    letter-spacing: 0.14em; text-align: right; border-top: 1px solid rgba(0, 240, 255, 0.15); padding-top: 14px; }
 </style>
 </head>
 <body>
@@ -165,25 +204,28 @@
   <div id="hotbar"></div>
 </div>
 
-<div id="titleScreen" class="screen show">
-  <div class="card">
-    <h1 class="title">DRIFTSTATION</h1>
-    <div class="tagline">THE ISLES WON'T HOLD STILL</div>
-    <p class="story">The MERIDIAN broke apart. Her fragments drift.<br>You are the repair drone. Reconnect her.</p>
-    <div class="goal">Reconnect the five fragments before they drift away</div>
-    <div class="keys">
-      <b>WASD / mouse</b><span>move, look (click to lock the pointer)</span>
-      <b>Left click</b><span>mine — hold to keep cutting</span>
-      <b>Right click</b><span>place the block in the ghost outline</span>
-      <b>1–5 / wheel</b><span>pick a block from the hotbar</span>
-      <b>Space</b><span>jump &nbsp; <b>Shift</b> sprint &nbsp; <b>C</b> edge-catch</span>
-      <b>F</b><span>dash (unlocks at 2 relays) &nbsp; <b>E</b> insert core at a relay</span>
-      <b>Esc</b><span>pause</span>
+<div id="titlePoster" class="screen poster show">
+  <div class="poster-top">
+    <h1 class="poster-title">DRIFTSTATION</h1>
+    <div class="poster-tagline">THE ISLES WON'T HOLD STILL</div>
+    <p class="poster-story">The MERIDIAN broke apart. Her fragments drift.<br>You are the repair drone. Reconnect her.</p>
+    <div class="poster-goal">5 FRAGMENTS &bull; RECONNECT THE MERIDIAN</div>
+    <div class="poster-controls">
+      <div class="keychip"><span class="kbd">WASD</span><span>/ mouse — move, look (click to lock pointer)</span></div>
+      <div class="keychip"><span class="kbd">LMB</span><span>— mine, hold to keep cutting</span></div>
+      <div class="keychip"><span class="kbd">RMB</span><span>— place block in ghost outline</span></div>
+      <div class="keychip"><span class="kbd">1–5</span><span>/ wheel — pick a block from the hotbar</span></div>
+      <div class="keychip"><span class="kbd">SPACE</span><span>— jump &nbsp; <span class="kbd" style="min-width:24px">SHIFT</span>— sprint &nbsp; <span class="kbd" style="min-width:20px">C</span>— edge-catch</span></div>
+      <div class="keychip"><span class="kbd">F</span><span>— dash (unlocks at 2 relays) &nbsp; <span class="kbd" style="min-width:20px">E</span>— insert core at a relay</span></div>
+      <div class="keychip"><span class="kbd">ESC</span><span>— pause</span></div>
     </div>
-    <div class="row">
-      <button class="btn" id="playBtn">CLICK TO PLAY</button>
-      <span class="blink" style="font-size:10px;color:#7fb0c8;letter-spacing:.14em">SIGNAL LINK READY</span>
+  </div>
+  <div class="poster-bottom">
+    <div class="poster-btn-row">
+      <button class="poster-btn" id="playBtn">INITIALIZE RUN</button>
+      <div class="poster-status"><span class="live">SIGNAL LINK READY</span></div>
     </div>
+    <div class="poster-foot">DRIFTSTATION &bull; A MERIDIAN SAGA &bull; REPAIR THE FRACTURED ISLES</div>
   </div>
 </div>
 

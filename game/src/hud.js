@@ -27,7 +27,7 @@ export function createHud(handlers) {
     cross: $('cross'),
     mute: $('muteBtn'),
     flash: $('flash'),
-    title: $('titleScreen'),
+    title: $('titlePoster'),
     pause: $('pauseScreen'),
     win: $('winScreen'),
     lose: $('loseScreen'),
